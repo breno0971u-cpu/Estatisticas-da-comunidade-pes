@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estatísticas da Comunidade - PES</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3a8a, #7e22ce);
+            min-height: 100vh;
+        }
+        .tab-active {
+            border-bottom: 2px solid #fbbf24;
+            background-color: #374151;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: #1f2937;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .tab-sub {
+            font-size: 0.9rem;
+        }
+        .tab-sub.active {
+            background-color: #059669;
+        }
+        .player-card {
+            transition: transform 0.2s;
+        }
+        .player-card:hover {
+            transform: translateY(-2px);
+        }
+        .section {
+            display: none !important;
+        }
+        .section.active {
+            display: block !important;
+        }
+        .sub-section {
+            display: none !important;
+        }
+        .sub-section.active {
+            display: block !important;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: #fff;
+        }
+        .visitor-notice {
+            background: linear-gradient(45deg, #059669, #0d9488);
+            border: 2px solid #10b981;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+    </style>
+</head>
+<body class="text-white font-sans">
+    <div class="container mx-auto p-6">
+        <header class="text-center py-8">
+            <h1 class="text-4xl md:text-6xl font-bold mb-4">⚽ Estatísticas da Comunidade</h1>
+            <p class="text-lg md:text-xl">Plataforma para compartilhar estatísticas de jogadores e times de PES</p>
+            
+            <!-- Aviso para Visitantes -->
+            <div id="visitorNotice" class="visitor-notice mt-4 p-4 rounded-lg max-w-2xl mx-auto">
+                <h3 class="text-lg font-bold mb-2">🌍 Modo Visitante Ativo</h3>
+                <p class="text-sm">Você está vendo dados públicos postados pelo administrador. Para adicionar conteúdo, faça login como administrador!</p>
+                <p class="text-xs mt-2 opacity-75">💡 Apenas administradores podem criar e editar conteúdo</p>
+            </div>
+            
+            <!-- Sistema de Login -->
+            <div id="loginSection" class="mt-6 bg-gray-800 p-4 rounded-lg max-w-md mx-auto">
+                <div id="loginForm">
+                    <h3 class="text-lg font-bold mb-4">🔐 Fazer Login</h3>
+                    <input type="text" id="usernameInput" placeholder="Nome de usuário" class="w-full p-2 mb-2 rounded text-black">
+                    <input type="password" id="passwordInput" placeholder="Senha" class="w-full p-2 mb-4 rounded text-black">
+                    <button onclick="fazerLogin()" class="bg-blue-600 text-white px-4 py-2 rounded mr-2 hover:bg-blue-700">Entrar</button>
+                    <button onclick="mostrarRegistro()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Registrar</button>
+                </div>
+                
+                <div id="registerForm" style="display: none;">
+                    <h3 class="text-lg font-bold mb-4">📝 Criar Conta</h3>
+                    <input type="text" id="newUsernameInput" placeholder="Nome de usuário" class="w-full p-2 mb-2 rounded text-black">
+                    <input type="password" id="newPasswordInput" placeholder="Senha" class="w-full p-2 mb-4 rounded text-black">
+                    <button onclick="registrarUsuario()" class="bg-green-600 text-white px-4 py-2 rounded mr-2 hover:bg-green-700">Criar Conta</button>
+                    <button onclick="mostrarLogin()" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">Voltar</button>
+                </div>
+                
+                <div id="userInfo" style="display: none;">
+                    <p class="mb-2">👋 Olá, <span id="currentUser" class="font-bold"></span>!</p>
+                    <span id="userRole" class="text-sm bg-blue-600 px-2 py-1 rounded mr-2"></span>
+                    <button onclick="logout()" class="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700">Sair</button>
+                </div>
+            </div>
+        </header>
+
+        <nav class="flex justify-center mb-8 flex-wrap">
+            <button id="soloTab" class="tab-btn px-4 py-3 bg-gray-800 hover:bg-gray-700 rounded-t-lg mr-2 mb-2 tab-active" onclick="showSection('solo')">👤 Jogadores Solo</button>
+            <button id="clubeTab" class="tab-btn px-4 py-3 bg-gray-800 hover:bg-gray-700 rounded-t-lg mr-2 mb-2" onclick="showSection('clube')">🏆 Jogadores com Clube</button>
+            <button id="valorTab" class="tab-btn px-4 py-3 bg-gray-800 hover:bg-gray-700 rounded-t-lg mr-2 mb-2" onclick="showSection('valor')">💰 Valor de Mercado</button>
+            <button id="notaTab" class="tab-btn px-4 py-3 bg-gray-800 hover:bg-gray-700 rounded-t-lg mb-2" onclick="showSection('nota')">⭐ Notas Média</button>
+        </nav>
+
+        <!-- Seção Jogadores Solo -->
+        <div id="soloSection" class="section active">
+            <div class="flex justify-center mb-6">
+                <button id="europaBtn" class="tab-sub px-4 py-2 bg-blue-600 rounded-l-lg active" onclick="showSubSection('europa')">🇪🇺 Europa</button>
+                <button id="brasilBtn" class="tab-sub px-4 py-2 bg-green-600 rounded-r-lg ml-1" onclick="showSubSection('brasil')">🇧🇷 Brasil</button>
+            </div>
+            
+            <div id="europaSub" class="sub-section active">
+                <h2 class="text-2xl font-semibold mb-4">Jogadores Solo - Europa</h2>
+                <form id="formEuropa" class="bg-gray-800 p-6 rounded-lg mb-6">
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block mb-2">Nome:</label>
+                            <input type="text" id="nomeEuropa" class="w-full p-2 mb-4 rounded text-black" required>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Posição:</label>
+                            <select id="posicaoEuropa" class="w-full p-2 mb-4 rounded text-black">
+                                <option value="Atacante">Atacante</option>
+                                <option value="Meio-campo">Meio-campo</option>
+                                <option value="Defensor">Defensor</option>
+                                <option value="Goleiro">Goleiro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Gols:</label>
+                            <input type="number" id="golsEuropa" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Assistências:</label>
+                            <input type="number" id="assistEuropa" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Jogos:</label>
+                            <input type="number" id="jogosEuropa" class="w-full p-2 mb-4 rounded text-black" min="1" value="1">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Vitórias:</label>
+                            <input type="number" id="vitoriasEuropa" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                    </div>
+                    <label class="block mb-2">Títulos na Temporada:</label>
+                    <textarea id="titulosEuropa" class="w-full p-2 mb-4 rounded text-black" placeholder="Liste títulos separados por vírgula"></textarea>
+                    
+                    <button type="submit" class="bg-yellow-500 text-black px-6 py-2 rounded font-bold hover:bg-yellow-400">Adicionar Jogador</button>
+                </form>
+                
+                <div id="listaEuropa" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+            
+            <div id="brasilSub" class="sub-section">
+                <h2 class="text-2xl font-semibold mb-4">Jogadores Solo - Brasil</h2>
+                <form id="formBrasil" class="bg-gray-800 p-6 rounded-lg mb-6">
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block mb-2">Nome:</label>
+                            <input type="text" id="nomeBrasil" class="w-full p-2 mb-4 rounded text-black" required>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Posição:</label>
+                            <select id="posicaoBrasil" class="w-full p-2 mb-4 rounded text-black">
+                                <option value="Atacante">Atacante</option>
+                                <option value="Meio-campo">Meio-campo</option>
+                                <option value="Defensor">Defensor</option>
+                                <option value="Goleiro">Goleiro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Gols:</label>
+                            <input type="number" id="golsBrasil" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Assistências:</label>
+                            <input type="number" id="assistBrasil" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Jogos:</label>
+                            <input type="number" id="jogosBrasil" class="w-full p-2 mb-4 rounded text-black" min="1" value="1">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Vitórias:</label>
+                            <input type="number" id="vitoriasBrasil" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                    </div>
+                    <label class="block mb-2">Títulos na Temporada:</label>
+                    <textarea id="titulosBrasil" class="w-full p-2 mb-4 rounded text-black" placeholder="Liste títulos separados por vírgula"></textarea>
+                    
+                    <button type="submit" class="bg-yellow-500 text-black px-6 py-2 rounded font-bold hover:bg-yellow-400">Adicionar Jogador</button>
+                </form>
+                
+                <div id="listaBrasil" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- Seção Jogadores com Clube -->
+        <div id="clubeSection" class="section">
+            <div class="flex justify-center mb-6">
+                <button id="criarClubeBtn" class="tab-sub px-4 py-2 bg-purple-600 rounded-l-lg active" onclick="showClubeSubSection('criar')">🏟️ Criar Clube</button>
+                <button id="gerenciarClubeBtn" class="tab-sub px-4 py-2 bg-blue-600 rounded-r-lg ml-1" onclick="showClubeSubSection('gerenciar')">👥 Gerenciar Jogadores</button>
+            </div>
+            
+            <!-- Criar Clube -->
+            <div id="criarClubeSub" class="sub-section active">
+                <h2 class="text-2xl font-semibold mb-4">Criar Novo Clube</h2>
+                <form id="formCriarClube" class="bg-gray-800 p-6 rounded-lg mb-6">
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block mb-2">Nome do Clube:</label>
+                            <input type="text" id="nomeNovoClube" class="w-full p-2 mb-4 rounded text-black" required>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Liga:</label>
+                            <input type="text" id="ligaNovoClube" class="w-full p-2 mb-4 rounded text-black" placeholder="Ex: Premier League, La Liga" required>
+                        </div>
+                        <div>
+                            <label class="block mb-2">País:</label>
+                            <input type="text" id="paisNovoClube" class="w-full p-2 mb-4 rounded text-black" placeholder="Ex: Inglaterra, Espanha">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Ano de Fundação:</label>
+                            <input type="number" id="anoNovoClube" class="w-full p-2 mb-4 rounded text-black" min="1800" max="2024" placeholder="Ex: 1902">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block mb-2">🖼️ Logo do Clube:</label>
+                        <input type="file" id="logoClube" accept="image/*" class="w-full p-2 mb-2 rounded text-white bg-gray-700" onchange="previewImage(this, 'previewLogoClube')">
+                        <div id="previewLogoClube" class="mt-2"></div>
+                    </div>
+                    <label class="block mb-2">Descrição do Clube:</label>
+                    <textarea id="descricaoNovoClube" class="w-full p-2 mb-4 rounded text-black" placeholder="Breve descrição do clube..."></textarea>
+                    
+                    <button type="submit" class="bg-yellow-500 text-black px-6 py-2 rounded font-bold hover:bg-yellow-400">🏟️ Criar Clube</button>
+                </form>
+                
+                <div id="listaClubes" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+            
+            <!-- Gerenciar Jogadores -->
+            <div id="gerenciarClubeSub" class="sub-section">
+                <h2 class="text-2xl font-semibold mb-4">Adicionar Jogadores ao Clube</h2>
+                
+                <div id="selecionarClube" class="bg-gray-800 p-4 rounded-lg mb-6">
+                    <label class="block mb-2">Selecione um Clube:</label>
+                    <select id="clubeSelecionado" class="w-full p-2 rounded text-black" onchange="mostrarFormJogador()">
+                        <option value="">Escolha um clube...</option>
+                    </select>
+                </div>
+                
+                <form id="formJogadorClube" class="bg-gray-800 p-6 rounded-lg mb-6" style="display: none;">
+                    <h3 class="text-lg font-bold mb-4">Adicionar Jogador ao Clube</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block mb-2">Nome do Jogador:</label>
+                            <input type="text" id="nomeJogadorClube" class="w-full p-2 mb-4 rounded text-black" required>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Posição:</label>
+                            <select id="posicaoJogadorClube" class="w-full p-2 mb-4 rounded text-black">
+                                <option value="Atacante">Atacante</option>
+                                <option value="Meio-campo">Meio-campo</option>
+                                <option value="Defensor">Defensor</option>
+                                <option value="Goleiro">Goleiro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Número da Camisa:</label>
+                            <input type="number" id="numeroJogador" class="w-full p-2 mb-4 rounded text-black" min="1" max="99">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Idade:</label>
+                            <input type="number" id="idadeJogador" class="w-full p-2 mb-4 rounded text-black" min="16" max="45">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Gols:</label>
+                            <input type="number" id="golsJogadorClube" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Assistências:</label>
+                            <input type="number" id="assistJogadorClube" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Jogos:</label>
+                            <input type="number" id="jogosJogadorClube" class="w-full p-2 mb-4 rounded text-black" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Nota Média (0-10):</label>
+                            <input type="number" id="notaJogadorClube" class="w-full p-2 mb-4 rounded text-black" min="0" max="10" step="0.1" placeholder="Ex: 8.5">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block mb-2">📸 Foto do Jogador:</label>
+                        <input type="file" id="fotoJogador" accept="image/*" class="w-full p-2 mb-2 rounded text-white bg-gray-700" onchange="previewImage(this, 'previewFotoJogador')">
+                        <div id="previewFotoJogador" class="mt-2"></div>
+                    </div>
+                    <button type="submit" class="bg-yellow-500 text-black px-6 py-2 rounded font-bold hover:bg-yellow-400">👤 Adicionar Jogador</button>
+                </form>
+                
+                <div id="listaJogadoresClubes" class="space-y-6"></div>
+            </div>
+        </div>
+
+        <!-- Seção Valor de Mercado -->
+        <div id="valorSection" class="section">
+            <h2 class="text-2xl font-semibold mb-4">Valor de Mercado dos Jogadores</h2>
+            <form id="formValor" class="bg-gray-800 p-6 rounded-lg mb-6">
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block mb-2">Nome do Jogador:</label>
+                        <input type="text" id="nomeValor" class="w-full p-2 mb-4 rounded text-black" required>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Valor de Mercado (€):</label>
+                        <input type="number" id="valorMercado" class="w-full p-2 mb-4 rounded text-black" min="0" step="1000000" placeholder="Ex: 50000000">
+                    </div>
+                    <div>
+                        <label class="block mb-2">Clube Atual:</label>
+                        <input type="text" id="clubeValor" class="w-full p-2 mb-4 rounded text-black">
+                    </div>
+                    <div>
+                        <label class="block mb-2">Idade:</label>
+                        <input type="number" id="idadeValor" class="w-full p-2 mb-4 rounded text-black" min="16" max="45">
+                    </div>
+                </div>
+                <button type="submit" class="bg-yellow-500 text-black px-6 py-2 rounded font-bold hover:bg-yellow-400">Adicionar Avaliação</button>
+            </form>
+            
+            <div id="listaValor" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Seção Notas Média -->
+        <div id="notaSection" class="section">
+            <h2 class="text-2xl font-semibold mb-4">Notas Média dos Jogadores</h2>
+            <form id="formNota" class="bg-gray-800 p-6 rounded-lg mb-6">
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block mb-2">Nome do Jogador:</label>
+                        <input type="text" id="nomeNota" class="w-full p-2 mb-4 rounded text-black" required>
+                    </div>
+                    <div>
+                        <label class="block mb-2">Nota Média (0-10):</label>
+                        <input type="number" id="notaMedia" class="w-full p-2 mb-4 rounded text-black" min="0" max="10" step="0.1" placeholder="Ex: 8.5">
+                    </div>
+                    <div>
+                        <label class="block mb-2">Jogos Avaliados:</label>
+                        <input type="number" id="jogosAvaliados" class="w-full p-2 mb-4 rounded text-black" min="1" value="1">
+                    </div>
+                    <div>
+                        <label class="block mb-2">Posição:</label>
+                        <select id="posicaoNota" class="w-full p-2 mb-4 rounded text-black">
+                            <option value="Atacante">Atacante</option>
+                            <option value="Meio-campo">Meio-campo</option>
+                            <option value="Defensor">Defensor</option>
+                            <option value="Goleiro">Goleiro</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="bg-yellow-500 text-black px-6 py-2 rounded font-bold hover:bg-yellow-400">Adicionar Avaliação</button>
+            </form>
+            
+            <div id="listaNota" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+    </div>
+
+    <!-- Modal para detalhes -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // 🎯 DADOS GLOBAIS
+        let jogadoresEuropa = [];
+        let jogadoresBrasil = [];
+        let clubes = [];
+        let valoresMercado = [];
+        let notasMedia = [];
+        let usuarios = [
+            { username: 'admin', password: 'admin123', role: 'admin' }
+        ];
+        let currentUser = null;
+
+        // 💾 SISTEMA DE SALVAMENTO CORRIGIDO
+        function salvarTodos() {
+            try {
+                localStorage.setItem('pesStats_jogadoresEuropa', JSON.stringify(jogadoresEuropa));
+                localStorage.setItem('pesStats_jogadoresBrasil', JSON.stringify(jogadoresBrasil));
+                localStorage.setItem('pesStats_clubes', JSON.stringify(clubes));
+                localStorage.setItem('pesStats_valoresMercado', JSON.stringify(valoresMercado));
+                localStorage.setItem('pesStats_notasMedia', JSON.stringify(notasMedia));
+                localStorage.setItem('pesStats_usuarios', JSON.stringify(usuarios));
+                console.log('✅ Todos os dados salvos!');
+            } catch (error) {
+                console.error('❌ Erro ao salvar:', error);
+            }
+        }
+
+        // 🌍 SISTEMA DE SALVAMENTO GLOBAL
+        function sincronizarDadosGlobais() {
+            try {
+                // Salva dados do admin como dados globais visíveis para todos
+                localStorage.setItem('pesStats_global_jogadoresEuropa', JSON.stringify(jogadoresEuropa));
+                localStorage.setItem('pesStats_global_jogadoresBrasil', JSON.stringify(jogadoresBrasil));
+                localStorage.setItem('pesStats_global_clubes', JSON.stringify(clubes));
+                localStorage.setItem('pesStats_global_valoresMercado', JSON.stringify(valoresMercado));
+                localStorage.setItem('pesStats_global_notasMedia', JSON.stringify(notasMedia));
+                console.log('🌍 Dados globais sincronizados!');
+            } catch (error) {
+                console.error('❌ Erro ao sincronizar dados globais:', error);
+            }
+        }
+
+        // 🔄 CARREGA DADOS GLOBAIS PARA VISITANTES
+        function carregarDadosGlobais() {
+            try {
+                const globalEuropa = localStorage.getItem('pesStats_global_jogadoresEuropa');
+                const globalBrasil = localStorage.getItem('pesStats_global_jogadoresBrasil');
+                const globalClubes = localStorage.getItem('pesStats_global_clubes');
+                const globalValores = localStorage.getItem('pesStats_global_valoresMercado');
+                const globalNotas = localStorage.getItem('pesStats_global_notasMedia');
+
+                if (globalEuropa) {
+                    const dadosGlobaisEuropa = JSON.parse(globalEuropa);
+                    jogadoresEuropa = [...jogadoresEuropa, ...dadosGlobaisEuropa];
+                }
+                if (globalBrasil) {
+                    const dadosGlobaisBrasil = JSON.parse(globalBrasil);
+                    jogadoresBrasil = [...jogadoresBrasil, ...dadosGlobaisBrasil];
+                }
+                if (globalClubes) {
+                    const dadosGlobaisClubes = JSON.parse(globalClubes);
+                    clubes = [...clubes, ...dadosGlobaisClubes];
+                }
+                if (globalValores) {
+                    const dadosGlobaisValores = JSON.parse(globalValores);
+                    valoresMercado = [...valoresMercado, ...dadosGlobaisValores];
+                }
+                if (globalNotas) {
+                    const dadosGlobaisNotas = JSON.parse(globalNotas);
+                    notasMedia = [...notasMedia, ...dadosGlobaisNotas];
+                }
+
+                // Remove duplicatas baseado no nome
+                jogadoresEuropa = jogadoresEuropa.filter((jogador, index, self) => 
+                    index === self.findIndex(j => j.nome === jogador.nome));
+                jogadoresBrasil = jogadoresBrasil.filter((jogador, index, self) => 
+                    index === self.findIndex(j => j.nome === jogador.nome));
+                clubes = clubes.filter((clube, index, self) => 
+                    index === self.findIndex(c => c.nome === clube.nome));
+                valoresMercado = valoresMercado.filter((jogador, index, self) => 
+                    index === self.findIndex(j => j.nome === jogador.nome));
+                notasMedia = notasMedia.filter((jogador, index, self) => 
+                    index === self.findIndex(j => j.nome === jogador.nome));
+
+                console.log('🌍 Dados globais carregados para visitante!');
+            } catch (error) {
+                console.error('❌ Erro ao carregar dados globais:', error);
+            }
+        }
+
+        function carregarTodos() {
+            try {
+                const europa = localStorage.getItem('pesStats_jogadoresEuropa');
+                const brasil = localStorage.getItem('pesStats_jogadoresBrasil');
+                const clubesData = localStorage.getItem('pesStats_clubes');
+                const valores = localStorage.getItem('pesStats_valoresMercado');
+                const notas = localStorage.getItem('pesStats_notasMedia');
+                const usuariosData = localStorage.getItem('pesStats_usuarios');
+
+                if (europa) jogadoresEuropa = JSON.parse(europa);
+                if (brasil) jogadoresBrasil = JSON.parse(brasil);
+                if (clubesData) clubes = JSON.parse(clubesData);
+                if (valores) valoresMercado = JSON.parse(valores);
+                if (notas) notasMedia = JSON.parse(notas);
+                
+                if (usuariosData) {
+                    const usuariosSalvos = JSON.parse(usuariosData);
+                    if (!usuariosSalvos.find(u => u.username === 'admin')) {
+                        usuariosSalvos.unshift({ username: 'admin', password: 'admin123', role: 'admin' });
+                    }
+                    usuarios = usuariosSalvos;
+                }
+
+                console.log('✅ Dados carregados com sucesso!');
+            } catch (error) {
+                console.error('❌ Erro ao carregar:', error);
+            }
+        }
+
+        // 🔄 ATUALIZAR TODAS AS LISTAS
+        function atualizarTodasAsListas() {
+            atualizarLista('listaEuropa', jogadoresEuropa, 'europa');
+            atualizarLista('listaBrasil', jogadoresBrasil, 'brasil');
+            atualizarListaClubes();
+            atualizarListaJogadoresClubes();
+            atualizarSelectClubes();
+            atualizarListaValor();
+            atualizarListaNota();
+        }
+
+        // 🚀 INICIALIZAR QUANDO A PÁGINA CARREGAR
+        window.addEventListener('DOMContentLoaded', function() {
+            carregarTodos();
+            // 🌍 Carrega dados globais para visitantes sem login
+            carregarDadosGlobais();
+            atualizarTodasAsListas();
+            atualizarVisitorNotice();
+        });
+
+        // 🔔 ATUALIZAR AVISO DE VISITANTE
+        function atualizarVisitorNotice() {
+            const visitorNotice = document.getElementById('visitorNotice');
+            if (currentUser && currentUser.role === 'admin') {
+                visitorNotice.style.display = 'none';
+            } else {
+                visitorNotice.style.display = 'block';
+            }
+        }
+
+        // 🖼️ FUNÇÃO PARA PREVIEW DE IMAGENS
+        function previewImage(input, previewId) {
+            const preview = document.getElementById(previewId);
+            preview.innerHTML = '';
+            
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `
+                        <div class="relative inline-block">
+                            <img src="${e.target.result}" alt="Preview" class="w-20 h-20 object-cover rounded-lg border-2 border-gray-600">
+                            <button type="button" onclick="removePreview('${previewId}', '${input.id}')" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-6 h-6 text-xs hover:bg-red-700">×</button>
+                        </div>
+                    `;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function removePreview(previewId, inputId) {
+            document.getElementById(previewId).innerHTML = '';
+            document.getElementById(inputId).value = '';
+        }
+
+        // 🔐 SISTEMA DE LOGIN
+        function fazerLogin() {
+            const username = document.getElementById('usernameInput').value;
+            const password = document.getElementById('passwordInput').value;
+            
+            const usuario = usuarios.find(u => u.username === username && u.password === password);
+            
+            if (usuario) {
+                currentUser = usuario;
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('userInfo').style.display = 'block';
+                document.getElementById('currentUser').textContent = usuario.username;
+                document.getElementById('userRole').textContent = usuario.role === 'admin' ? '👑 Administrador' : '👤 Usuário';
+                document.getElementById('userRole').className = usuario.role === 'admin' ? 'text-sm bg-yellow-600 px-2 py-1 rounded mr-2' : 'text-sm bg-blue-600 px-2 py-1 rounded mr-2';
+                atualizarSelectClubes();
+                atualizarVisitorNotice();
+                alert('✅ Login realizado com sucesso!');
+                
+                // 🌍 SALVAMENTO GLOBAL - Quando admin faz login, sincroniza dados globais
+                if (usuario.role === 'admin') {
+                    sincronizarDadosGlobais();
+                }
+            } else {
+                alert('❌ Usuário ou senha incorretos!');
+            }
+        }
+        
+        function mostrarRegistro() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+        }
+        
+        function mostrarLogin() {
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('loginForm').style.display = 'block';
+        }
+        
+        function registrarUsuario() {
+            const username = document.getElementById('newUsernameInput').value;
+            const password = document.getElementById('newPasswordInput').value;
+            
+            if (!username || !password) {
+                alert('❌ Preencha todos os campos!');
+                return;
+            }
+            
+            if (usuarios.find(u => u.username === username)) {
+                alert('❌ Nome de usuário já existe!');
+                return;
+            }
+            
+            usuarios.push({ username, password, role: 'user' });
+            salvarTodos();
+            alert('✅ Conta criada com sucesso! Faça login agora.');
+            mostrarLogin();
+            document.getElementById('newUsernameInput').value = '';
+            document.getElementById('newPasswordInput').value = '';
+        }
+        
+        function logout() {
+            currentUser = null;
+            document.getElementById('userInfo').style.display = 'none';
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('usernameInput').value = '';
+            document.getElementById('passwordInput').value = '';
+            atualizarSelectClubes();
+            atualizarVisitorNotice();
+        }
+
+        // 📱 NAVEGAÇÃO
+        function showSection(section) {
+            console.log('Mudando para seção:', section);
+            
+            // Remove active de todas as seções
+            document.querySelectorAll('.section').forEach(s => {
+                s.classList.remove('active');
+                s.style.display = 'none';
+            });
+            
+            // Remove active de todas as abas
+            document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('tab-active'));
+            
+            // Ativa a seção selecionada
+            const targetSection = document.getElementById(section + 'Section');
+            const targetTab = document.getElementById(section + 'Tab');
+            
+            if (targetSection && targetTab) {
+                targetSection.classList.add('active');
+                targetSection.style.display = 'block';
+                targetTab.classList.add('tab-active');
+                console.log('Seção ativada:', section);
+            } else {
+                console.error('Seção não encontrada:', section);
+            }
+        }
+
+        function showSubSection(subsection) {
+            console.log('Mudando para subseção:', subsection);
+            
+            // Remove active de todas as sub-seções dentro da seção solo
+            document.querySelectorAll('#soloSection .sub-section').forEach(s => {
+                s.classList.remove('active');
+                s.style.display = 'none';
+            });
+            
+            // Remove active de todos os botões de sub-seção
+            document.querySelectorAll('#soloSection .tab-sub').forEach(t => t.classList.remove('active'));
+            
+            // Ativa a sub-seção selecionada
+            const targetSubSection = document.getElementById(subsection + 'Sub');
+            const targetBtn = document.getElementById(subsection + 'Btn');
+            
+            if (targetSubSection && targetBtn) {
+                targetSubSection.classList.add('active');
+                targetSubSection.style.display = 'block';
+                targetBtn.classList.add('active');
+                console.log('Sub-seção ativada:', subsection);
+            } else {
+                console.error('Sub-seção não encontrada:', subsection);
+            }
+        }
+
+        function showClubeSubSection(subsection) {
+            console.log('Mudando para subseção do clube:', subsection);
+            
+            // Remove active de todas as sub-seções dentro da seção clube
+            document.querySelectorAll('#clubeSection .sub-section').forEach(s => {
+                s.classList.remove('active');
+                s.style.display = 'none';
+            });
+            
+            // Remove active de todos os botões de sub-seção do clube
+            document.querySelectorAll('#clubeSection .tab-sub').forEach(t => t.classList.remove('active'));
+            
+            // Ativa a sub-seção selecionada
+            const targetSubSection = document.getElementById(subsection + 'ClubeSub');
+            const targetBtn = document.getElementById(subsection + 'ClubeBtn');
+            
+            if (targetSubSection && targetBtn) {
+                targetSubSection.classList.add('active');
+                targetSubSection.style.display = 'block';
+                targetBtn.classList.add('active');
+                console.log('Sub-seção do clube ativada:', subsection);
+            } else {
+                console.error('Sub-seção do clube não encontrada:', subsection);
+            }
+        }
+
+        // 🧮 CÁLCULOS
+        function calcularMedia(gols, jogos) {
+            return jogos > 0 ? (gols / jogos).toFixed(2) : '0.00';
+        }
+
+        function calcularAproveitamento(vitorias, jogos) {
+            return jogos > 0 ? ((vitorias / jogos) * 100).toFixed(1) : '0.0';
+        }
+
+        // 🎨 CRIAR CARDS
+        function criarCardJogador(jogador, tipo) {
+            const positionEmoji = {
+                'Atacante': '⚽',
+                'Meio-campo': '🎯',
+                'Defensor': '🛡️',
+                'Goleiro': '🥅'
+            };
+
+            const podeExcluir = currentUser && currentUser.role === 'admin';
+
+            return `
+                <div class="player-card bg-gray-800 p-4 rounded-lg hover:bg-gray-700">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center cursor-pointer" onclick="mostrarDetalhes('${tipo}', ${JSON.stringify(jogador).replace(/"/g, '&quot;')})">
+                            <span class="text-2xl mr-2">${positionEmoji[jogador.posicao] || '⚽'}</span>
+                            <h3 class="text-lg font-bold">${jogador.nome}</h3>
+                        </div>
+                        ${podeExcluir ? `
+                            <button onclick="excluirJogadorSolo('${tipo}', '${jogador.nome}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700" title="Excluir jogador">🗑️</button>
+                        ` : ''}
+                    </div>
+                    <p class="text-sm text-gray-300 mb-2">${jogador.posicao}</p>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>⚽ Gols: ${jogador.gols}</div>
+                        <div>🎯 Assists: ${jogador.assistencias}</div>
+                        <div>🎮 Jogos: ${jogador.jogos}</div>
+                        <div>📊 Média: ${calcularMedia(jogador.gols, jogador.jogos)}</div>
+                    </div>
+                    ${jogador.vitorias !== undefined ? `<div class="text-sm mt-2">🏆 Aproveitamento: ${calcularAproveitamento(jogador.vitorias, jogador.jogos)}%</div>` : ''}
+                </div>
+            `;
+        }
+
+        // 📋 FORMULÁRIOS - JOGADORES SOLO
+        document.getElementById('formEuropa').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode adicionar jogadores!');
+                return;
+            }
+            
+            const jogador = {
+                nome: document.getElementById('nomeEuropa').value,
+                posicao: document.getElementById('posicaoEuropa').value,
+                gols: parseInt(document.getElementById('golsEuropa').value),
+                assistencias: parseInt(document.getElementById('assistEuropa').value),
+                jogos: parseInt(document.getElementById('jogosEuropa').value),
+                vitorias: parseInt(document.getElementById('vitoriasEuropa').value),
+                titulos: document.getElementById('titulosEuropa').value
+            };
+            
+            jogadoresEuropa.push(jogador);
+            salvarTodos();
+            sincronizarDadosGlobais(); // 🌍 Salva globalmente
+            atualizarLista('listaEuropa', jogadoresEuropa, 'europa');
+            this.reset();
+            document.getElementById('jogosEuropa').value = 1;
+            alert('✅ Jogador adicionado e salvo globalmente!');
+        });
+
+        document.getElementById('formBrasil').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode adicionar jogadores!');
+                return;
+            }
+            
+            const jogador = {
+                nome: document.getElementById('nomeBrasil').value,
+                posicao: document.getElementById('posicaoBrasil').value,
+                gols: parseInt(document.getElementById('golsBrasil').value),
+                assistencias: parseInt(document.getElementById('assistBrasil').value),
+                jogos: parseInt(document.getElementById('jogosBrasil').value),
+                vitorias: parseInt(document.getElementById('vitoriasBrasil').value),
+                titulos: document.getElementById('titulosBrasil').value
+            };
+            
+            jogadoresBrasil.push(jogador);
+            salvarTodos();
+            sincronizarDadosGlobais(); // 🌍 Salva globalmente
+            atualizarLista('listaBrasil', jogadoresBrasil, 'brasil');
+            this.reset();
+            document.getElementById('jogosBrasil').value = 1;
+            alert('✅ Jogador adicionado e salvo globalmente!');
+        });
+
+        // 🏟️ FORMULÁRIO CRIAR CLUBE - CORRIGIDO
+        document.getElementById('formCriarClube').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode criar clubes!');
+                return;
+            }
+            
+            const nomeClube = document.getElementById('nomeNovoClube').value.trim();
+            const ligaClube = document.getElementById('ligaNovoClube').value.trim();
+            
+            if (!nomeClube || !ligaClube) {
+                alert('❌ Nome do clube e liga são obrigatórios!');
+                return;
+            }
+            
+            // Processar logo se existir
+            let logoBase64 = null;
+            const logoFile = document.getElementById('logoClube').files[0];
+            
+            if (logoFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    logoBase64 = e.target.result;
+                    criarClubeComLogo();
+                };
+                reader.readAsDataURL(logoFile);
+            } else {
+                criarClubeComLogo();
+            }
+            
+            function criarClubeComLogo() {
+                const clube = {
+                    id: Date.now(),
+                    nome: nomeClube,
+                    liga: ligaClube,
+                    pais: document.getElementById('paisNovoClube').value.trim(),
+                    ano: parseInt(document.getElementById('anoNovoClube').value) || null,
+                    descricao: document.getElementById('descricaoNovoClube').value.trim(),
+                    logo: logoBase64,
+                    criador: currentUser.username,
+                    jogadores: []
+                };
+                
+                clubes.push(clube);
+                salvarTodos();
+                sincronizarDadosGlobais(); // 🌍 Salva globalmente
+                atualizarListaClubes();
+                atualizarSelectClubes();
+                document.getElementById('formCriarClube').reset();
+                document.getElementById('previewLogoClube').innerHTML = '';
+                alert('✅ Clube "' + nomeClube + '" criado e salvo globalmente!');
+            }
+        });
+
+        // 👤 FORMULÁRIO JOGADOR CLUBE
+        document.getElementById('formJogadorClube').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode adicionar jogadores!');
+                return;
+            }
+            
+            const clubeId = parseInt(document.getElementById('clubeSelecionado').value);
+            const clube = clubes.find(c => c.id === clubeId);
+            
+            if (!clube) {
+                alert('❌ Selecione um clube válido!');
+                return;
+            }
+            
+            // Processar foto se existir
+            let fotoBase64 = null;
+            const fotoFile = document.getElementById('fotoJogador').files[0];
+            
+            if (fotoFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    fotoBase64 = e.target.result;
+                    criarJogadorComFoto();
+                };
+                reader.readAsDataURL(fotoFile);
+            } else {
+                criarJogadorComFoto();
+            }
+            
+            function criarJogadorComFoto() {
+                const jogador = {
+                    id: Date.now(),
+                    nome: document.getElementById('nomeJogadorClube').value,
+                    posicao: document.getElementById('posicaoJogadorClube').value,
+                    numero: parseInt(document.getElementById('numeroJogador').value),
+                    idade: parseInt(document.getElementById('idadeJogador').value),
+                    gols: parseInt(document.getElementById('golsJogadorClube').value),
+                    assistencias: parseInt(document.getElementById('assistJogadorClube').value),
+                    jogos: parseInt(document.getElementById('jogosJogadorClube').value),
+                    nota: parseFloat(document.getElementById('notaJogadorClube').value) || 0,
+                    foto: fotoBase64
+                };
+                
+                clube.jogadores.push(jogador);
+                salvarTodos();
+                sincronizarDadosGlobais(); // 🌍 Salva globalmente
+                atualizarListaJogadoresClubes();
+                document.getElementById('formJogadorClube').reset();
+                document.getElementById('previewFotoJogador').innerHTML = '';
+                alert('✅ Jogador adicionado ao ' + clube.nome + ' e salvo globalmente!');
+            }
+        });
+
+        // 💰 FORMULÁRIO VALOR
+        document.getElementById('formValor').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode adicionar avaliações!');
+                return;
+            }
+            
+            const jogador = {
+                nome: document.getElementById('nomeValor').value,
+                valor: parseInt(document.getElementById('valorMercado').value),
+                clube: document.getElementById('clubeValor').value,
+                idade: parseInt(document.getElementById('idadeValor').value),
+                posicao: 'Jogador'
+            };
+            
+            valoresMercado.push(jogador);
+            salvarTodos();
+            sincronizarDadosGlobais(); // 🌍 Salva globalmente
+            atualizarListaValor();
+            this.reset();
+            alert('✅ Avaliação adicionada e salva globalmente!');
+        });
+
+        // ⭐ FORMULÁRIO NOTA
+        document.getElementById('formNota').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode adicionar notas!');
+                return;
+            }
+            
+            const jogador = {
+                nome: document.getElementById('nomeNota').value,
+                nota: parseFloat(document.getElementById('notaMedia').value),
+                jogos: parseInt(document.getElementById('jogosAvaliados').value),
+                posicao: document.getElementById('posicaoNota').value
+            };
+            
+            notasMedia.push(jogador);
+            salvarTodos();
+            sincronizarDadosGlobais(); // 🌍 Salva globalmente
+            atualizarListaNota();
+            this.reset();
+            document.getElementById('jogosAvaliados').value = 1;
+            alert('✅ Nota adicionada e salva globalmente!');
+        });
+
+        // 🔄 ATUALIZAR LISTAS
+        function atualizarLista(containerId, lista, tipo) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = lista.map(jogador => criarCardJogador(jogador, tipo)).join('');
+        }
+
+        function atualizarListaClubes() {
+            const container = document.getElementById('listaClubes');
+            container.innerHTML = clubes.map(clube => {
+                const podeEditar = currentUser && currentUser.role === 'admin';
+                const logoImg = clube.logo ? `<img src="${clube.logo}" alt="Logo ${clube.nome}" class="w-12 h-12 object-cover rounded-lg mr-3">` : '<span class="text-2xl mr-2">🏟️</span>';
+                
+                return `
+                    <div class="player-card bg-gray-800 p-4 rounded-lg hover:bg-gray-700">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center cursor-pointer" onclick="mostrarDetalhesClube(${JSON.stringify(clube).replace(/"/g, '&quot;')})">
+                                ${logoImg}
+                                <h3 class="text-lg font-bold">${clube.nome}</h3>
+                            </div>
+                            ${podeEditar ? `
+                                <div class="flex space-x-1">
+                                    <button onclick="editarClube(${clube.id})" class="bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700">✏️</button>
+                                    <button onclick="removerClube(${clube.id})" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700">🗑️</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <p class="text-sm text-gray-300 mb-2">${clube.liga}</p>
+                        <p class="text-xs text-gray-400 mb-2">${clube.pais} ${clube.ano ? `- Fundado em ${clube.ano}` : ''}</p>
+                        <div class="text-sm">
+                            <div>👥 Jogadores: ${clube.jogadores.length}</div>
+                            <div class="text-xs text-gray-500 mt-1">Criado por: ${clube.criador}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function atualizarSelectClubes() {
+            const select = document.getElementById('clubeSelecionado');
+            select.innerHTML = '<option value="">Escolha um clube...</option>';
+            
+            if (currentUser && currentUser.role === 'admin') {
+                clubes.forEach(clube => {
+                    select.innerHTML += `<option value="${clube.id}">${clube.nome}</option>`;
+                });
+            }
+        }
+
+        function mostrarFormJogador() {
+            const select = document.getElementById('clubeSelecionado');
+            const form = document.getElementById('formJogadorClube');
+            
+            if (select.value) {
+                form.style.display = 'block';
+            } else {
+                form.style.display = 'none';
+            }
+        }
+
+        function atualizarListaJogadoresClubes() {
+            const container = document.getElementById('listaJogadoresClubes');
+            container.innerHTML = '';
+            
+            clubes.forEach(clube => {
+                if (clube.jogadores.length > 0) {
+                    container.innerHTML += `
+                        <div class="bg-gray-800 p-4 rounded-lg">
+                            <h3 class="text-xl font-bold mb-4 flex items-center">
+                                <span class="text-2xl mr-2">🏟️</span>
+                                ${clube.nome}
+                                <span class="text-sm text-gray-400 ml-2">(${clube.criador})</span>
+                            </h3>
+                            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                ${clube.jogadores.map(jogador => {
+                                    const podeEditarJogador = currentUser && currentUser.role === 'admin';
+                                    const fotoJogador = jogador.foto ? `<img src="${jogador.foto}" alt="Foto ${jogador.nome}" class="w-10 h-10 object-cover rounded-full mr-2">` : '<span class="text-lg mr-2">👤</span>';
+                                    
+                                    return `
+                                    <div class="player-card bg-gray-700 p-3 rounded hover:bg-gray-600">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <div class="flex items-center cursor-pointer" onclick="mostrarDetalhesJogadorClube('${clube.nome}', ${JSON.stringify(jogador).replace(/"/g, '&quot;')})">
+                                                ${fotoJogador}
+                                                <h4 class="font-bold">${jogador.nome}</h4>
+                                            </div>
+                                            <div class="flex items-center space-x-1">
+                                                <span class="bg-blue-600 text-white px-2 py-1 rounded text-sm">#${jogador.numero}</span>
+                                                ${podeEditarJogador ? `
+                                                    <button onclick="removerJogador(${clube.id}, ${jogador.id})" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700" title="Remover jogador">🗑️</button>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+                                        <p class="text-sm text-gray-300 mb-2">${jogador.posicao} - ${jogador.idade} anos</p>
+                                        <div class="grid grid-cols-2 gap-1 text-xs">
+                                            <div>⚽ ${jogador.gols}</div>
+                                            <div>🎯 ${jogador.assistencias}</div>
+                                            <div>🎮 ${jogador.jogos}</div>
+                                            <div>⭐ ${jogador.nota}/10</div>
+                                        </div>
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        function atualizarListaValor() {
+            const container = document.getElementById('listaValor');
+            const podeExcluir = currentUser && currentUser.role === 'admin';
+            
+            container.innerHTML = valoresMercado.map(jogador => `
+                <div class="player-card bg-gray-800 p-4 rounded-lg hover:bg-gray-700">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center cursor-pointer" onclick="mostrarDetalhes('valor', ${JSON.stringify(jogador).replace(/"/g, '&quot;')})">
+                            <span class="text-2xl mr-2">💰</span>
+                            <h3 class="text-lg font-bold">${jogador.nome}</h3>
+                        </div>
+                        ${podeExcluir ? `
+                            <button onclick="excluirValorMercado('${jogador.nome}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700" title="Excluir avaliação">🗑️</button>
+                        ` : ''}
+                    </div>
+                    <p class="text-sm text-gray-300 mb-2">${jogador.clube}</p>
+                    <div class="text-lg font-bold text-green-400">€${jogador.valor.toLocaleString()}</div>
+                    <p class="text-sm text-gray-400">Idade: ${jogador.idade} anos</p>
+                </div>
+            `).join('');
+        }
+
+        function atualizarListaNota() {
+            const container = document.getElementById('listaNota');
+            const podeExcluir = currentUser && currentUser.role === 'admin';
+            
+            container.innerHTML = notasMedia.map(jogador => `
+                <div class="player-card bg-gray-800 p-4 rounded-lg hover:bg-gray-700">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center cursor-pointer" onclick="mostrarDetalhes('nota', ${JSON.stringify(jogador).replace(/"/g, '&quot;')})">
+                            <span class="text-2xl mr-2">⭐</span>
+                            <h3 class="text-lg font-bold">${jogador.nome}</h3>
+                        </div>
+                        ${podeExcluir ? `
+                            <button onclick="excluirNotaMedia('${jogador.nome}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700" title="Excluir nota">🗑️</button>
+                        ` : ''}
+                    </div>
+                    <p class="text-sm text-gray-300 mb-2">${jogador.posicao}</p>
+                    <div class="text-2xl font-bold text-yellow-400 mb-2">${jogador.nota}/10</div>
+                    <p class="text-sm text-gray-400">${jogador.jogos} jogos avaliados</p>
+                </div>
+            `).join('');
+        }
+
+        // 🗑️ FUNÇÕES DE EDIÇÃO E REMOÇÃO
+        function excluirJogadorSolo(tipo, nomeJogador) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode excluir jogadores!');
+                return;
+            }
+            
+            if (confirm(`❓ Tem certeza que deseja excluir o jogador "${nomeJogador}"?`)) {
+                let lista, containerId;
+                
+                if (tipo === 'europa') {
+                    lista = jogadoresEuropa;
+                    containerId = 'listaEuropa';
+                } else if (tipo === 'brasil') {
+                    lista = jogadoresBrasil;
+                    containerId = 'listaBrasil';
+                }
+                
+                const index = lista.findIndex(j => j.nome === nomeJogador);
+                if (index !== -1) {
+                    lista.splice(index, 1);
+                    salvarTodos();
+                    sincronizarDadosGlobais();
+                    atualizarLista(containerId, lista, tipo);
+                    alert(`✅ Jogador "${nomeJogador}" excluído com sucesso!`);
+                } else {
+                    alert('❌ Jogador não encontrado!');
+                }
+            }
+        }
+        
+        function excluirValorMercado(nomeJogador) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode excluir avaliações!');
+                return;
+            }
+            
+            if (confirm(`❓ Tem certeza que deseja excluir a avaliação de "${nomeJogador}"?`)) {
+                const index = valoresMercado.findIndex(j => j.nome === nomeJogador);
+                if (index !== -1) {
+                    valoresMercado.splice(index, 1);
+                    salvarTodos();
+                    sincronizarDadosGlobais();
+                    atualizarListaValor();
+                    alert(`✅ Avaliação de "${nomeJogador}" excluída com sucesso!`);
+                } else {
+                    alert('❌ Avaliação não encontrada!');
+                }
+            }
+        }
+        
+        function excluirNotaMedia(nomeJogador) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode excluir notas!');
+                return;
+            }
+            
+            if (confirm(`❓ Tem certeza que deseja excluir a nota de "${nomeJogador}"?`)) {
+                const index = notasMedia.findIndex(j => j.nome === nomeJogador);
+                if (index !== -1) {
+                    notasMedia.splice(index, 1);
+                    salvarTodos();
+                    sincronizarDadosGlobais();
+                    atualizarListaNota();
+                    alert(`✅ Nota de "${nomeJogador}" excluída com sucesso!`);
+                } else {
+                    alert('❌ Nota não encontrada!');
+                }
+            }
+        }
+
+        function editarClube(clubeId) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode editar clubes!');
+                return;
+            }
+            
+            const clube = clubes.find(c => c.id === clubeId);
+            if (!clube) return;
+            
+            const novoNome = prompt('Novo nome do clube:', clube.nome);
+            if (novoNome && novoNome.trim()) {
+                clube.nome = novoNome.trim();
+                salvarTodos();
+                sincronizarDadosGlobais(); // 🌍 Salva globalmente
+                atualizarListaClubes();
+                atualizarSelectClubes();
+                alert('✅ Clube editado e salvo globalmente!');
+            }
+        }
+        
+        function removerClube(clubeId) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode remover clubes!');
+                return;
+            }
+            
+            if (confirm('❓ Tem certeza que deseja remover este clube? Todos os jogadores serão perdidos!')) {
+                const index = clubes.findIndex(c => c.id === clubeId);
+                if (index !== -1) {
+                    clubes.splice(index, 1);
+                    salvarTodos();
+                    sincronizarDadosGlobais(); // 🌍 Salva globalmente
+                    atualizarListaClubes();
+                    atualizarSelectClubes();
+                    atualizarListaJogadoresClubes();
+                    alert('✅ Clube removido e atualizado globalmente!');
+                }
+            }
+        }
+        
+        function removerJogador(clubeId, jogadorId) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('❌ Apenas o administrador pode remover jogadores!');
+                return;
+            }
+            
+            if (confirm('❓ Tem certeza que deseja remover este jogador?')) {
+                const clube = clubes.find(c => c.id === clubeId);
+                if (clube) {
+                    const jogadorIndex = clube.jogadores.findIndex(j => j.id === jogadorId);
+                    if (jogadorIndex !== -1) {
+                        const nomeJogador = clube.jogadores[jogadorIndex].nome;
+                        clube.jogadores.splice(jogadorIndex, 1);
+                        salvarTodos();
+                        sincronizarDadosGlobais(); // 🌍 Salva globalmente
+                        atualizarListaJogadoresClubes();
+                        atualizarListaClubes();
+                        alert('✅ Jogador "' + nomeJogador + '" removido com sucesso!');
+                    } else {
+                        alert('❌ Jogador não encontrado!');
+                    }
+                } else {
+                    alert('❌ Clube não encontrado!');
+                }
+            }
+        }
+
+        // 🔍 MODAL E DETALHES
+        function mostrarDetalhes(tipo, jogador) {
+            const modal = document.getElementById('detailModal');
+            const content = document.getElementById('modalContent');
+            
+            let detalhes = `
+                <h2 class="text-2xl font-bold mb-4">${jogador.nome}</h2>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <p><strong>Posição:</strong> ${jogador.posicao}</p>
+                        <p><strong>Gols:</strong> ${jogador.gols}</p>
+                        <p><strong>Assistências:</strong> ${jogador.assistencias}</p>
+                        <p><strong>Jogos:</strong> ${jogador.jogos}</p>
+                        <p><strong>Média de Gols:</strong> ${calcularMedia(jogador.gols, jogador.jogos)}</p>
+                    </div>
+                    <div>
+            `;
+            
+            if (jogador.vitorias !== undefined) {
+                detalhes += `<p><strong>Vitórias:</strong> ${jogador.vitorias}</p>`;
+                detalhes += `<p><strong>Aproveitamento:</strong> ${calcularAproveitamento(jogador.vitorias, jogador.jogos)}%</p>`;
+            }
+            
+            if (jogador.clube) {
+                detalhes += `<p><strong>Clube:</strong> ${jogador.clube}</p>`;
+            }
+            
+            if (jogador.valor) {
+                detalhes += `<p><strong>Valor:</strong> €${jogador.valor.toLocaleString()}</p>`;
+            }
+            
+            if (jogador.nota) {
+                detalhes += `<p><strong>Nota Média:</strong> ${jogador.nota}/10</p>`;
+            }
+            
+            detalhes += `</div></div>`;
+            
+            if (jogador.titulos && jogador.titulos.trim()) {
+                detalhes += `
+                    <div class="mt-4">
+                        <h3 class="text-lg font-bold mb-2">🏆 Títulos:</h3>
+                        <p>${jogador.titulos}</p>
+                    </div>
+                `;
+            }
+            
+            content.innerHTML = detalhes;
+            modal.style.display = 'block';
+        }
+
+        function mostrarDetalhesClube(clube) {
+            const modal = document.getElementById('detailModal');
+            const content = document.getElementById('modalContent');
+            
+            const logoImg = clube.logo ? `<img src="${clube.logo}" alt="Logo ${clube.nome}" class="w-20 h-20 object-cover rounded-lg mb-4 mx-auto">` : '';
+            
+            let detalhes = `
+                <div class="text-center mb-4">
+                    ${logoImg}
+                    <h2 class="text-2xl font-bold">🏟️ ${clube.nome}</h2>
+                </div>
+                <div class="grid md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <p><strong>Liga:</strong> ${clube.liga}</p>
+                        <p><strong>País:</strong> ${clube.pais}</p>
+                        ${clube.ano ? `<p><strong>Fundado em:</strong> ${clube.ano}</p>` : ''}
+                        <p><strong>Jogadores:</strong> ${clube.jogadores.length}</p>
+                    </div>
+                </div>
+            `;
+            
+            if (clube.descricao) {
+                detalhes += `
+                    <div class="mb-4">
+                        <h3 class="text-lg font-bold mb-2">Descrição:</h3>
+                        <p>${clube.descricao}</p>
+                    </div>
+                `;
+            }
+            
+            if (clube.jogadores.length > 0) {
+                detalhes += `
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">Elenco:</h3>
+                        <div class="grid gap-2">
+                            ${clube.jogadores.map(jogador => `
+                                <div class="bg-gray-700 p-2 rounded flex justify-between items-center">
+                                    <div>
+                                        <span class="font-bold">${jogador.nome}</span>
+                                        <span class="text-sm text-gray-300 ml-2">${jogador.posicao}</span>
+                                    </div>
+                                    <span class="bg-blue-600 px-2 py-1 rounded text-sm">#${jogador.numero}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            content.innerHTML = detalhes;
+            modal.style.display = 'block';
+        }
+
+        function mostrarDetalhesJogadorClube(nomeClube, jogador) {
+            const modal = document.getElementById('detailModal');
+            const content = document.getElementById('modalContent');
+            
+            const fotoImg = jogador.foto ? `<img src="${jogador.foto}" alt="Foto ${jogador.nome}" class="w-24 h-24 object-cover rounded-full mb-4 mx-auto">` : '';
+            
+            let detalhes = `
+                <div class="text-center mb-4">
+                    ${fotoImg}
+                    <h2 class="text-2xl font-bold">👤 ${jogador.nome}</h2>
+                </div>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <p><strong>Clube:</strong> ${nomeClube}</p>
+                        <p><strong>Posição:</strong> ${jogador.posicao}</p>
+                        <p><strong>Número:</strong> #${jogador.numero}</p>
+                        <p><strong>Idade:</strong> ${jogador.idade} anos</p>
+                    </div>
+                    <div>
+                        <p><strong>Gols:</strong> ${jogador.gols}</p>
+                        <p><strong>Assistências:</strong> ${jogador.assistencias}</p>
+                        <p><strong>Jogos:</strong> ${jogador.jogos}</p>
+                        <p><strong>Nota Média:</strong> ${jogador.nota}/10</p>
+                        ${jogador.jogos > 0 ? `<p><strong>Média de Gols:</strong> ${calcularMedia(jogador.gols, jogador.jogos)}</p>` : ''}
+                    </div>
+                </div>
+            `;
+            
+            content.innerHTML = detalhes;
+            modal.style.display = 'block';
+        }
+
+        // 🎛️ CONTROLES DO MODAL
+        document.querySelector('.close').onclick = function() {
+            document.getElementById('detailModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('detailModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+   // ✏️ EDITAR JOGADOR SOLO
+function editarJogadorSolo(tipo, nomeJogador) {
+    if (!currentUser || currentUser.role !== 'admin') {
+        alert('❌ Apenas o administrador pode editar jogadores!');
+        return;
+    }
+    let lista = tipo === 'europa' ? jogadoresEuropa : jogadoresBrasil;
+    const jogador = lista.find(j => j.nome === nomeJogador);
+    if (!jogador) { alert('❌ Jogador não encontrado!'); return; }
+
+    jogador.nome = prompt("Nome:", jogador.nome) || jogador.nome;
+    jogador.posicao = prompt("Posição:", jogador.posicao) || jogador.posicao;
+    jogador.gols = parseInt(prompt("Gols:", jogador.gols)) || jogador.gols;
+    jogador.assistencias = parseInt(prompt("Assistências:", jogador.assistencias)) || jogador.assistencias;
+    jogador.jogos = parseInt(prompt("Jogos:", jogador.jogos)) || jogador.jogos;
+    jogador.vitorias = parseInt(prompt("Vitórias:", jogador.vitorias)) || jogador.vitorias;
+    jogador.titulos = prompt("Títulos:", jogador.titulos) || jogador.titulos;
+
+    salvarTodos();
+    sincronizarDadosGlobais();
+    atualizarLista(tipo === 'europa' ? 'listaEuropa' : 'listaBrasil', lista, tipo);
+    alert('✅ Jogador atualizado com sucesso!');
+}
+
+// ✏️ EDITAR JOGADOR DE CLUBE
+function editarJogadorClube(clubeId, jogadorId) {
+    if (!currentUser || currentUser.role !== 'admin') {
+        alert('❌ Apenas o administrador pode editar jogadores!');
+        return;
+    }
+    const clube = clubes.find(c => c.id === clubeId);
+    if (!clube) { alert("❌ Clube não encontrado!"); return; }
+    const jogador = clube.jogadores.find(j => j.id === jogadorId);
+    if (!jogador) { alert("❌ Jogador não encontrado!"); return; }
+
+    jogador.nome = prompt("Nome:", jogador.nome) || jogador.nome;
+    jogador.posicao = prompt("Posição:", jogador.posicao) || jogador.posicao;
+    jogador.numero = parseInt(prompt("Número:", jogador.numero)) || jogador.numero;
+    jogador.idade = parseInt(prompt("Idade:", jogador.idade)) || jogador.idade;
+    jogador.gols = parseInt(prompt("Gols:", jogador.gols)) || jogador.gols;
+    jogador.assistencias = parseInt(prompt("Assistências:", jogador.assistencias)) || jogador.assistencias;
+    jogador.jogos = parseInt(prompt("Jogos:", jogador.jogos)) || jogador.jogos;
+    jogador.nota = parseFloat(prompt("Nota Média:", jogador.nota)) || jogador.nota;
+
+    salvarTodos();
+    sincronizarDadosGlobais();
+    atualizarListaJogadoresClubes();
+    alert('✅ Jogador atualizado com sucesso!');
+}
+ </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97bfd13ce3886278',t:'MTc1NzM0ODg4OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
